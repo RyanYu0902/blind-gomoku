@@ -459,8 +459,8 @@
       drawLastMoveMarker(lPt.x, lPt.y, pieceRadius);
     }
 
-    // 7. 繪製獲勝五連線金色光束
-    if (game.status === 'won' && game.winningCells.length >= 2 && isTruthRevealed) {
+    // 7. 繪製獲勝五連線金色光束（於陣營真相與盲棋原貌視角皆顯示）
+    if (game.status === 'won' && game.winningCells.length >= 2) {
       var firstWin = game.winningCells[0];
       var lastWin = game.winningCells[game.winningCells.length - 1];
       var pStart = cellToPixel(firstWin.row, firstWin.col);

@@ -1,16 +1,16 @@
 /**
  * Blind Gomoku PWA Service Worker — 支援 iPhone 加入主畫面與離線對弈
  */
-const CACHE_NAME = 'blind-gomoku-v5';
+const CACHE_NAME = 'blind-gomoku-v6';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=5',
-  './js/game.js?v=5',
-  './js/ai.js?v=5',
-  './js/audio.js?v=5',
-  './js/ui.js?v=5',
+  './css/style.css?v=6',
+  './js/game.js?v=6',
+  './js/ai.js?v=6',
+  './js/audio.js?v=6',
+  './js/ui.js?v=6',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png'
