@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08090d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="盲五子棋" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>BLIND GOMOKU 盲五子棋｜魔鬼的計謀</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
+</head>
+<body>
+  <!-- iOS Standalone PWA 實心固定頂欄觸發層（消除 iOS 頂部系統漸層模糊） -->
+  <div class="ios-status-shield" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- 頂部導覽列（手機端自動精簡為單行高密度工具列） -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-emblem" aria-hidden="true">❖</div>
+      <div class="brand-text">
+        <span class="brand-kicker">THE DEVIL'S PLAN INSPIRED</span>
+        <h1>BLIND GOMOKU <span class="brand-sub">盲五子棋</span></h1>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="btnOpenSettings" class="btn btn-ghost mobile-only" aria-label="開啟對局設定">
+        ⚙ 設定
+      </button>
+      <button type="button" id="btnRules" class="btn btn-ghost" title="查看盲五子棋規則">
+        <span class="desktop-inline">規則說明</span><span class="mobile-inline">規則</span>
+      </button>
+      <button type="button" id="btnSound" class="btn btn-ghost desktop-only" title="切換音效">
+        音效：開
+      </button>
+      <button type="button" id="btnNewGameTop" class="btn btn-gold">
+        <span class="desktop-inline">重新開局</span><span class="mobile-inline">新局</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 手機端設定抽屜遮罩 -->
+    <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+
+    <!-- 左側設定與桌面端狀態欄（手機端化為底部滑出設定抽屜） -->
+    <aside class="sidebar" id="settingsDrawer" aria-label="對局設定面板">
+      <div class="drawer-mobile-header mobile-only">
+        <div>
+          <span class="brand-kicker">MATCH CONFIGURATION</span>
+          <h2>對局與音效設定</h2>
+        </div>
+        <button type="button" id="btnCloseSettings" class="icon-close" aria-label="關閉設定面板">✕</button>
+      </div>
+
+      <!-- 對局模式與難度設定卡 -->
+      <section class="panel" aria-labelledby="setupHeading">
+        <div class="panel-header desktop-flex">
+          <h2 id="setupHeading">對局設定</h2>
+          <span class="badge-gold" id="activeRuleTag">15 × 15 無禁手</span>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">對戰模式</label>
+          <div class="segmented" role="group" aria-label="對戰模式選擇">
+            <button type="button" class="seg-btn active" data-mode="pve" id="modePveBtn">
+              對戰電腦
+            </button>
+            <button type="button" class="seg-btn" data-mode="pvp" id="modePvpBtn">
+              好友面對面
+            </button>
+          </div>
+        </div>
+
+        <!-- 電腦模式專屬設定 -->
+        <div id="pveSettingsBlock">
+          <div class="control-group">
+            <label class="control-label">電腦難度（AI 擁有完美記憶）</label>
+            <div class="segmented segmented-3" role="group" aria-label="電腦難度選擇">
+              <button type="button" class="seg-btn" data-difficulty="easy">
+                簡單
+              </button>
+              <button type="button" class="seg-btn active" data-difficulty="medium">
+                中等
+              </button>
+              <button type="button" class="seg-btn" data-difficulty="hard">
+                困難
+              </button>
+            </div>
+            <p class="hint-text" id="difficultyDesc">
+              戰術攻防均衡，會積極攔截活三與四連威脅。
+            </p>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">先後手順序</label>
+            <div class="segmented" role="group" aria-label="先後手選擇">
+              <button type="button" class="seg-btn active" data-first="1">
+                玩家先手
+              </button>
+              <button type="button" class="seg-btn" data-first="2">
+                電腦先手
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 好友面對面專屬：桌面對坐 180 度轉向 -->
+        <div id="pvpSettingsBlock" class="hidden">
+          <div class="control-group">
+            <div class="toggle-row">
+              <div>
+                <span class="control-label mb-0">桌面對坐 180° 自動轉向</span>
+                <span class="hint-text block">手機平放桌面對弈時，輪到 P2 自動將選色盤與確認鍵轉向對面</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="toggleTabletopFlip" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 記憶輔助開關 -->
+        <div class="control-group">
+          <div class="toggle-row">
+            <div>
+              <span class="control-label mb-0">記憶窺視輔助（Peek）</span>
+              <span class="hint-text block">開啟後每方每局可透視陣營 2 次（每次 1.5 秒）</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleAllowPeek" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 手機端抽屜內的音效開關與完成按鈕 -->
+        <div class="control-group mobile-only">
+          <div class="toggle-row">
+            <div>
+              <span class="control-label mb-0">落子與寶石音效</span>
+              <span class="hint-text block">iPhone 請確認側邊靜音鍵未開啟</span>
+            </div>
+            <button type="button" id="btnSoundMobile" class="btn btn-secondary btn-sm">
+              音效：開
+            </button>
+          </div>
+        </div>
+
+        <div class="drawer-footer mobile-only">
+          <button type="button" id="btnDoneSettings" class="btn btn-gold full-width">
+            完成並返回棋盤
+          </button>
+        </div>
+      </section>
+
+      <!-- 桌面端戰況與心理博弈狀態卡 -->
+      <section class="panel status-panel desktop-only" aria-labelledby="statusHeading">
+        <div class="panel-header">
+          <h2 id="statusHeading">對局狀態</h2>
+          <span class="move-counter" id="moveCounter">第 0 手</span>
+        </div>
+
+        <div class="turn-card" id="turnCard">
+          <div class="turn-indicator">
+            <span class="turn-dot" id="turnDot"></span>
+            <div>
+              <div class="turn-title" id="turnTitle">輪到你落子（玩家）</div>
+              <div class="turn-subtitle" id="turnSubtitle">請先選擇棋子顏色，再點擊棋盤交叉點</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="follow-color-box" id="computerColorBox">
+          <div class="follow-label">電腦跟色機制（永遠跟隨你上一手顏色）</div>
+          <div class="follow-value" id="computerFollowStatus">
+            <span class="mini-swatch empty" id="computerFollowSwatch"></span>
+            <span id="computerFollowText">等待你落下第一手後鎖定跟色</span>
+          </div>
+        </div>
+
+        <div class="action-grid">
+          <button type="button" id="btnUndo" class="btn btn-secondary" disabled>
+            悔棋一步
+          </button>
+          <button type="button" id="btnPeek" class="btn btn-secondary hidden" disabled>
+            記憶窺視 (2)
+          </button>
+          <button type="button" id="btnSurrender" class="btn btn-danger-outline" disabled>
+            投降並揭曉真相
+          </button>
+        </div>
+
+        <div class="reveal-controls hidden" id="revealControls">
+          <div class="reveal-banner" id="resultBannerText">對局結束</div>
+          <div class="reveal-toggles">
+            <button type="button" id="btnToggleTruth" class="btn btn-gold full-width">
+              切換視角：陣營真相揭曉中
+            </button>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowMoveNum" checked />
+              <span>於棋子顯示手數編號</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右側（手機端全屏）主舞台 -->
+    <section class="stage" aria-label="盲五子棋對弈舞台">
+      <!-- 手機端一頁式緊湊戰況橫幅（支援對坐 180° 轉向） -->
+      <div class="mobile-hud mobile-only" id="mobileHud">
+        <div class="mobile-hud-left">
+          <span class="turn-dot" id="mobileTurnDot"></span>
+          <span class="mobile-turn-text" id="mobileTurnText">輪到你落子（P1）</span>
+        </div>
+        <div class="mobile-hud-right">
+          <span class="mobile-follow-pill" id="mobileFollowPill">
+            AI跟色:<span class="mini-swatch empty" id="mobileFollowSwatch"></span><span id="mobileFollowName">待定</span>
+          </span>
+          <span class="move-counter" id="mobileMoveCounter">第 0 手</span>
+        </div>
+      </div>
+
+      <!-- 棋盤容器（手機端居於正中央並自動撐滿最大正方形） -->
+      <div class="board-area">
+        <div class="board-frame" id="boardFrame">
+          <div class="peek-overlay-badge hidden" id="peekActiveBadge">
+            👁 記憶窺視中：顯示真實陣營
+          </div>
+          <canvas id="gomokuCanvas" width="680" height="680" aria-label="15乘15盲五子棋棋盤"></canvas>
+        </div>
+      </div>
+
+      <!-- 7 色棋子選擇器 ＋ 觸控兩段式確認落子控制塢（支援桌面對坐 180° 轉向） -->
+      <div class="palette-bar" id="paletteBar">
+        <div class="palette-header">
+          <div class="palette-title-wrap">
+            <span class="palette-step-tag" id="paletteStepTag">STEP 1</span>
+            <span class="palette-title" id="palettePrompt">落子前選擇本手棋子顏色（7 色任選）</span>
+          </div>
+          <div class="selected-pill" id="selectedColorPill">
+            選色：<strong id="selectedColorName">緋紅 Ruby</strong>
+          </div>
+        </div>
+
+        <div class="color-dock" id="colorDock" role="radiogroup" aria-label="選擇棋子顏色（快捷鍵 1 至 7）">
+          <!-- 由 ui.js 動態渲染 7 顆寶石棋子按鈕 -->
+        </div>
+
+        <!-- 觸控兩段式確認落子與手機快捷操作列 -->
+        <div class="touch-control-bar" id="touchControlBar">
+          <!-- 對弈進行中顯示：確認落子大按鈕 + 快捷按鈕 -->
+          <div class="touch-playing-row" id="touchPlayingRow">
+            <button type="button" id="btnConfirmMove" class="btn btn-gold btn-confirm-move" disabled>
+              請點選或滑動棋盤瞄準落點
+            </button>
+            <div class="mobile-quick-actions mobile-only">
+              <button type="button" id="btnUndoMobile" class="btn btn-secondary btn-compact" disabled title="悔棋">
+                悔棋
+              </button>
+              <button type="button" id="btnPeekMobile" class="btn btn-secondary btn-compact hidden" disabled title="記憶窺視">
+                窺視(2)
+              </button>
+              <button type="button" id="btnSurrenderMobile" class="btn btn-danger-outline btn-compact" disabled title="投降並揭曉">
+                投降
+              </button>
+            </div>
+          </div>
+
+          <!-- 手機端對局結束後顯示：真相復盤一鍵切換列 -->
+          <div class="mobile-reveal-row hidden" id="mobileRevealRow">
+            <button type="button" id="btnToggleTruthMobile" class="btn btn-gold btn-compact-grow">
+              視角：陣營真相揭曉中
+            </button>
+            <label class="checkbox-inline mobile-num-chk">
+              <input type="checkbox" id="chkShowMoveNumMobile" checked />
+              <span>手數</span>
+            </label>
+            <button type="button" id="btnPlayAgainMobile" class="btn btn-secondary btn-compact">
+              再來一局
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 規則說明彈窗 -->
+  <div class="modal-backdrop hidden" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="brand-kicker">SECRET PRISON MATCH RULES</span>
+          <h2 id="rulesModalTitle">盲五子棋（Blind Gomoku）規則說明</h2>
+        </div>
+        <button type="button" id="btnCloseRules" class="icon-close" aria-label="關閉規則視窗">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="lead">
+          靈感源自《魔鬼的計謀》（The Devil's Plan）監獄秘密對局——結合<strong>五子棋戰術</strong>與<strong>極限色彩記憶干擾</strong>的心理博弈。
+        </p>
+        <ul class="rule-list">
+          <li>
+            <strong>顏色與陣營完全脫鉤：</strong>
+            提供 <strong>7 種寶石顏色</strong>棋子。落子後的棋子表面只顯示所選顏色，<strong>不會標示這顆棋子屬於誰</strong>。
+          </li>
+          <li>
+            <strong>勝利條件：</strong>
+            率先將<strong>屬於自己陣營</strong>的棋子連成橫、豎、斜 <strong>5 子（或以上）</strong>者獲勝（無禁手）。即使 5 顆棋子顏色全不同，只要都是你下的即獲勝；反之同色混有對手棋子則不算連線！
+          </li>
+          <li>
+            <strong>對戰電腦模式（3 段難度）：</strong>
+            你每次落子前可任選 7 色；但<strong>電腦落子時，必定強制跟隨你上一手所使用的顏色</strong>，擾亂你的色彩記憶！
+          </li>
+          <li>
+            <strong>好友面對面與桌面對坐：</strong>
+            兩位玩家每步落子前皆可自由選色。於手機設定開啟「桌面對坐 180° 自動轉向」後，輪到 P2 時選色盤與確認鍵會自動轉向對面玩家。
+          </li>
+          <li>
+            <strong>iPhone 防誤觸瞄準操作：</strong>
+            於手機觸控棋盤點選或滑動可移動<strong>十字準星預覽</strong>，確認座標無誤後按下方<strong>「確認落子」</strong>定案，徹底杜絕點歪。
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnGotItRules" class="btn btn-gold">開始博弈</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/game.js?v=5"></script>
+  <script src="js/ai.js?v=5"></script>
+  <script src="js/audio.js?v=5"></script>
+  <script src="js/ui.js?v=5"></script>
+</body>
+</html>

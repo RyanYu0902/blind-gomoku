@@ -1,0 +1,26 @@
+{
+  "name": "BLIND GOMOKU 盲五子棋",
+  "short_name": "盲五子棋",
+  "description": "靈感源自《魔鬼的計謀》的 7 色盲五子棋心理博弈遊戲，支援電腦三段難度跟色對戰與好友面對面對坐模式。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090d",
+  "theme_color": "#08090d",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
